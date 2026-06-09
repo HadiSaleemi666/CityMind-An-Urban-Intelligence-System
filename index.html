@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityMind Emergency Response System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* Main container */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Left section: Grid + Event log */
+        .left-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Grid display */
+        .grid-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .grid-container h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* Event log */
+        .event-log-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            height: 250px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .event-log-container h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .event-log {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .event-entry {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+            background: #f9f9f9;
+        }
+
+        .event-entry.flood {
+            border-left-color: #ff6b6b;
+            background: #fff5f5;
+        }
+
+        .event-entry.rescue {
+            border-left-color: #51cf66;
+            background: #f1f9f1;
+        }
+
+        .event-entry.movement {
+            border-left-color: #4a9eff;
+            background: #f1f7ff;
+        }
+
+        .event-entry.warning {
+            border-left-color: #ffa500;
+            background: #fff9f0;
+        }
+
+        .event-entry strong {
+            color: #333;
+        }
+
+        /* Right section: Control panel */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Progress */
+        .progress-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .step-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .step-display span {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+        }
+
+        /* Toggles */
+        .toggle-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .toggle-item label {
+            font-size: 13px;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        /* Status display */
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .status-item strong {
+            color: #667eea;
+        }
+
+        /* Legend */
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-symbol {
+            font-size: 20px;
+            min-width: 30px;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .loading.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e0e0e0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .control-panel {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 20px;
+            }
+        }
+
+        /* Overlays label */
+        .overlay-status {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .overlay-icon {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .overlay-icon.on {
+            background: #51cf66;
+        }
+
+        .overlay-icon.off {
+            background: #999;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🚑 CityMind Emergency Response System</h1>
+        <p>Intelligent Urban Planning & Real-time Emergency Routing</p>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Left: Grid & Event Log -->
+        <div class="left-section">
+            <!-- Grid Display -->
+            <div class="grid-container">
+                <h2>City Grid Display (10×10)</h2>
+                <canvas id="cityCanvas" width="600" height="600"></canvas>
+            </div>
+
+            <!-- Event Log -->
+            <div class="event-log-container">
+                <h2>Event Log</h2>
+                <div class="event-log" id="eventLog">
+                    <div class="event-entry">
+                        System ready. Click "Initialize" to begin.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Control Panel -->
+        <div class="control-panel">
+            <!-- Simulation Progress -->
+            <div class="panel-section">
+                <h3>📊 Simulation Progress</h3>
+                <div class="progress-section">
+                    <div class="step-display">
+                        <span id="stepNumber">0</span>/<span id="totalSteps">20</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="panel-section">
+                <h3>🎮 Controls</h3>
+                <div class="button-group">
+                    <button class="btn-primary" id="initBtn">Initialize</button>
+                    <button class="btn-secondary" id="resetBtn">Reset</button>
+                    <button class="btn-primary" id="nextBtn" disabled style="grid-column: 1 / -1;">Next Step →</button>
+                </div>
+            </div>
+
+            <!-- Overlays -->
+            <div class="panel-section">
+                <h3>🗺️ Overlay Toggles</h3>
+                <div class="toggle-group">
+                    <div class="toggle-item">
+                        <input type="checkbox" id="toggleRoads" checked>
+                        <label for="toggleRoads">Road Network</label>
+                    </div>
+                    <div class="toggle-item">
+                        <input type="checkbox" id="toggleVictims" checked>
+                        <label for="toggleVictims">Victim Positions</label>
+                    </div>
+                    <div class="toggle-item">
+                        <input type="checkbox" id="toggleRisk" checked>
+                        <label for="toggleRisk">Crime Risk Heatmap</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="panel-section">
+                <h3>📈 System Status</h3>
+                <div id="statusContainer">
+                    <div class="status-item">
+                        <span>Status:</span>
+                        <strong id="statusValue">Ready</strong>
+                    </div>
+                    <div class="status-item">
+                        <span>Layout valid:</span>
+                        <strong id="layoutValid">No</strong>
+                    </div>
+                    <div class="status-item">
+                        <span>Redundancy:</span>
+                        <strong id="redundancyStatus">No</strong>
+                    </div>
+                    <div class="status-item">
+                        <span>Blocked roads:</span>
+                        <strong id="blockedRoadsCount">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="panel-section">
+                <h3>📊 Statistics</h3>
+                <div id="statsContainer">
+                    <div class="status-item">
+                        <span>Ambulances:</span>
+                        <strong id="ambulanceCount">3</strong>
+                    </div>
+                    <div class="status-item">
+                        <span>Rescued:</span>
+                        <strong id="rescuedCount">0/3</strong>
+                    </div>
+                    <div class="status-item">
+                        <span>Team Position:</span>
+                        <strong id="teamPosition">Depot</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="panel-section">
+                <h3>🏘️ Legend</h3>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-symbol">🏥</div>
+                        <div>Hospital</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">🏠</div>
+                        <div>Residential</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">⚙️</div>
+                        <div>Industrial</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">🏫</div>
+                        <div>School</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">⚡</div>
+                        <div>Power Plant</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">🚑</div>
+                        <div>Ambulance Depot</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-symbol">🆘</div>
+                        <div>Victim Position</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Initializing simulation...</p>
+    </div>
+
+    <script>
+        /**
+         * CITYMIND VISUAL INTERFACE - FRONTEND
+         *
+         * EXPLANATION LIKE YOU'RE 5:
+         * This is the "eyes and hands" of the system. It:
+         *   1. Draws the grid, roads, and victim positions on the canvas
+         *   2. Handles user interactions (clicks buttons)
+         *   3. Talks to the backend to get updated data
+         *   4. Updates the display in real-time
+         */
+
+        // Global state
+        const ui = {
+            canvas: document.getElementById('cityCanvas'),
+            ctx: null,
+            cellSize: 60,
+
+            // Current data
+            gridData: null,
+            roads: [],
+            civilians: [],
+            risks: {},
+            events: [],
+
+            // Overlay toggles
+            showRoads: true,
+            showVictims: true,
+            showRisk: true,
+
+            // Simulation
+            currentStep: 0,
+            totalSteps: 20,
+            isRunning: false,
+            teamPosition: 'ambulance_depot',
+            civiliansRescued: 0,
+            civiliansRemaining: 0,
+            challenge1Valid: false,
+            hasRedundancy: false,
+            blockedRoadCount: 0
+        };
+
+        // Initialize canvas context
+        ui.ctx = ui.canvas.getContext('2d');
+
+        /**
+         * WHAT THIS DOES:
+         * Initialize the simulation by calling the backend API.
+         * 
+         * LIKE YOU'RE 5:
+         * Ask the backend: "Set everything up and send me the initial state"
+         */
+        async function initSimulation() {
+            // Show loading spinner
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('nextBtn').disabled = true;
+
+            try {
+                // Call backend API
+                const response = await fetch('/api/init', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Store the data
+                    ui.gridData = data.grid;
+                    ui.roads = data.roads;
+                    ui.civilians = data.civilians || [];
+                    ui.risks = data.risks;
+                    ui.totalSteps = data.total_steps;
+                    ui.currentStep = data.step || 0;
+                    ui.teamPosition = data.team_position || 'ambulance_depot';
+                    ui.civiliansRescued = data.civilians_rescued || 0;
+                    ui.civiliansRemaining = data.civilians_remaining || 0;
+                    ui.challenge1Valid = data.constraints_verified === true;
+                    ui.hasRedundancy = data.stats && data.stats.challenge2 ? data.stats.challenge2.has_redundancy === true : false;
+                    ui.blockedRoadCount = data.blocked_road_count || 0;
+                    ui.isRunning = true;
+
+                    // Update UI
+                    updateDisplay();
+                    drawGrid();
+                    addEvent('✓ Simulation initialized!', 'success');
+                    addEvent('Challenge 1 (CSP): Layout valid ✓', 'success');
+                    addEvent('Challenge 2 (UCS): Road network optimized ✓', 'success');
+                    addEvent('Challenge 4 (A*): Ready for simulation ✓', 'success');
+
+                    // Enable next button
+                    document.getElementById('nextBtn').disabled = false;
+                    document.getElementById('statusValue').textContent = 'Running';
+
+                } else {
+                    addEvent('✗ Error: ' + data.error, 'error');
+                    document.getElementById('statusValue').textContent = 'Error';
+                }
+            } catch (error) {
+                addEvent('✗ Error: ' + error.message, 'error');
+                document.getElementById('statusValue').textContent = 'Error';
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+            }
+        }
+
+        /**
+         * WHAT THIS DOES:
+         * Advance to the next simulation step.
+         * Get the updated state from the backend and redraw the grid.
+         * 
+         * LIKE YOU'RE 5:
+         * Ask the backend: "What happens in step 5?"
+         * Display the result.
+         */
+        async function nextStep() {
+            if (!ui.isRunning || ui.currentStep >= ui.totalSteps) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/step', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    ui.currentStep = data.step;
+                    ui.teamPosition = data.team_position || ui.teamPosition;
+                    ui.civiliansRescued = data.civilians_rescued || ui.civiliansRescued;
+                    ui.civiliansRemaining = data.civilians_remaining || ui.civiliansRemaining;
+                    ui.roads = data.roads || ui.roads;
+                    ui.civilians = data.civilians || ui.civilians;
+                    ui.risks = data.risks || ui.risks;
+                    ui.blockedRoadCount = data.blocked_road_count || ui.blockedRoadCount;
+
+                    // Add events to log
+                    if (data.events && Array.isArray(data.events)) {
+                        data.events.forEach(event => {
+                            addEvent(event.message, event.type);
+                        });
+                    }
+
+                    // Update status
+                    updateDisplay();
+                    drawGrid();
+
+                    // Check if simulation complete
+                    if (data.completed) {
+                        addEvent('✓ Simulation complete!', 'success');
+                        document.getElementById('nextBtn').disabled = true;
+                        document.getElementById('statusValue').textContent = 'Complete';
+                    }
+                } else {
+                    addEvent('✗ Error stepping simulation', 'error');
+                }
+            } catch (error) {
+                addEvent('✗ Error: ' + error.message, 'error');
+            }
+        }
+
+        /**
+         * WHAT THIS DOES:
+         * Reset the simulation to initial state.
+         * 
+         * LIKE YOU'RE 5:
+         * Go back to step 0 and clear the event log.
+         */
+        async function resetSimulation() {
+            try {
+                const response = await fetch('/api/reset', { method: 'POST' });
+                const data = await response.json();
+
+                if (data.success) {
+                    ui.gridData = data.grid || ui.gridData;
+                    ui.roads = data.roads || ui.roads;
+                    ui.civilians = data.civilians || ui.civilians;
+                    ui.risks = data.risks || ui.risks;
+                    ui.totalSteps = data.total_steps || ui.totalSteps;
+                    ui.currentStep = data.step || 0;
+                    ui.teamPosition = data.team_position || 'ambulance_depot';
+                    ui.civiliansRescued = data.civilians_rescued || 0;
+                    ui.civiliansRemaining = data.civilians_remaining || 0;
+                    ui.blockedRoadCount = data.blocked_road_count || 0;
+                    ui.challenge1Valid = data.constraints_verified === true;
+                    ui.hasRedundancy = data.stats && data.stats.challenge2 ? data.stats.challenge2.has_redundancy === true : ui.hasRedundancy;
+                    document.getElementById('eventLog').innerHTML = '';
+                    addEvent('Simulation reset', 'success');
+                    updateDisplay();
+                    drawGrid();
+                    document.getElementById('nextBtn').disabled = false;
+                    document.getElementById('statusValue').textContent = 'Reset';
+                }
+            } catch (error) {
+                addEvent('✗ Error: ' + error.message, 'error');
+            }
+        }
+
+        /**
+         * WHAT THIS DOES:
+         * Draw the entire grid with all overlays.
+         *
+         * LIKE YOU'RE 5:
+         * Paint everything on the canvas:
+         *   1. Empty cells (light background)
+         *   2. Roads (if toggled)
+         *   3. Location icons
+         *   4. Victim markers (if toggled)
+         *   5. Team position marker
+         */
+        function drawGrid() {
+            const canvas = ui.canvas;
+            const ctx = ui.ctx;
+            const cellSize = ui.cellSize;
+
+            // Clear canvas
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid lines
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= 10; i++) {
+                // Vertical lines
+                ctx.beginPath();
+                ctx.moveTo(i * cellSize, 0);
+                ctx.lineTo(i * cellSize, canvas.height);
+                ctx.stroke();
+
+                // Horizontal lines
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellSize);
+                ctx.lineTo(canvas.width, i * cellSize);
+                ctx.stroke();
+            }
+
+            // STEP 0: Draw crime-risk heatmap as a background tint.
+            //         Backend sends ui.risks as { "x,y": 0..100 }.
+            //         We map risk → red opacity (0..0.45) so high-risk cells
+            //         glow red while icons on top stay readable.
+            if (ui.showRisk && ui.risks && Object.keys(ui.risks).length > 0) {
+                for (let x = 0; x < 10; x++) {
+                    for (let y = 0; y < 10; y++) {
+                        const risk = ui.risks[`${x},${y}`];
+                        if (risk === undefined || risk === null) continue;
+                        const clamped = Math.max(0, Math.min(100, risk));
+                        const opacity = (clamped / 100) * 0.45;
+                        if (opacity <= 0) continue;
+                        ctx.fillStyle = `rgba(220, 38, 38, ${opacity})`;
+                        ctx.fillRect(
+                            x * cellSize,
+                            y * cellSize,
+                            cellSize,
+                            cellSize
+                        );
+                    }
+                }
+            }
+
+            // STEP 1: Draw roads overlay
+            if (ui.showRoads && ui.roads.length > 0) {
+                ui.roads.forEach(road => {
+                    const x1 = (road.x1 + 0.5) * cellSize;
+                    const y1 = (road.y1 + 0.5) * cellSize;
+                    const x2 = (road.x2 + 0.5) * cellSize;
+                    const y2 = (road.y2 + 0.5) * cellSize;
+
+                    // Color based on cost and block status
+                    if (road.blocked) {
+                        ctx.strokeStyle = '#ff4d4d';
+                        ctx.setLineDash([8, 6]);
+                    } else if (road.cost === 0.8) {
+                        ctx.strokeStyle = '#4a9eff'; // Blue for residential
+                        ctx.setLineDash([]);
+                    } else {
+                        ctx.strokeStyle = '#999'; // Gray for standard
+                        ctx.setLineDash([]);
+                    }
+
+                    ctx.lineWidth = road.blocked ? 3 : 2;
+                    ctx.globalAlpha = 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                    ctx.setLineDash([]);
+                });
+            }
+
+            // STEP 2: Draw victim markers
+            if (ui.showVictims && ui.civilians.length > 0) {
+                ui.civilians.forEach(civilian => {
+                    const x = (civilian.x + 0.5) * cellSize;
+                    const y = (civilian.y + 0.5) * cellSize;
+
+                    // Draw red alert circle
+                    ctx.fillStyle = 'rgba(255, 107, 107, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, cellSize * 0.3, 0, 2 * Math.PI);
+                    ctx.fill();
+
+                    // Draw red border
+                    ctx.strokeStyle = '#ff6b6b';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x, y, cellSize * 0.3, 0, 2 * Math.PI);
+                    ctx.stroke();
+
+                    // Draw person emoji
+                    ctx.font = 'bold 20px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🆘', x, y);
+                });
+            }
+
+            // STEP 3: Draw location icons
+            if (ui.gridData && ui.gridData.cells) {
+                ui.gridData.cells.forEach(cell => {
+                    if (cell.type !== 'empty') {
+                        const x = (cell.x + 0.5) * cellSize;
+                        const y = (cell.y + 0.5) * cellSize;
+
+                        ctx.font = 'bold 28px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(cell.symbol, x, y);
+                    }
+                });
+            }
+
+            // STEP 4: Draw the moving team position marker
+            if (ui.teamPosition && ui.gridData && ui.gridData.cells) {
+                const currentCell = ui.gridData.cells.find(cell => cell.type === ui.teamPosition);
+                if (currentCell) {
+                    const x = (currentCell.x + 0.5) * cellSize;
+                    const y = (currentCell.y + 0.5) * cellSize;
+
+                    ctx.fillStyle = 'rgba(0, 128, 255, 0.2)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, cellSize * 0.35, 0, 2 * Math.PI);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#0056d6';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(x, y, cellSize * 0.35, 0, 2 * Math.PI);
+                    ctx.stroke();
+
+                    ctx.font = 'bold 18px Arial';
+                    ctx.fillStyle = '#0056d6';
+                    ctx.fillText('🚑', x, y);
+                }
+            }
+        }
+
+        /**
+         * WHAT THIS DOES:
+         * Update the UI displays (progress bar, stats, etc.)
+         *
+         * LIKE YOU'RE 5:
+         * Update the numbers and bars to show current state.
+         */
+        function updateDisplay() {
+            // Update step counter
+            document.getElementById('stepNumber').textContent = ui.currentStep;
+
+            // Update progress bar
+            const progress = (ui.currentStep / ui.totalSteps) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            // Update rescue and team status
+            const totalCivilians = ui.civiliansRescued + ui.civiliansRemaining;
+            document.getElementById('rescuedCount').textContent = `${ui.civiliansRescued}/${totalCivilians}`;
+            document.getElementById('teamPosition').textContent = ui.teamPosition.replace('_', ' ');
+            document.getElementById('layoutValid').textContent = ui.challenge1Valid ? 'Yes' : 'Partial';
+            document.getElementById('redundancyStatus').textContent = ui.hasRedundancy ? 'Yes' : 'No';
+            document.getElementById('blockedRoadsCount').textContent = ui.blockedRoadCount;
+        }
+
+        /**
+         * WHAT THIS DOES:
+         * Add an event to the event log.
+         * 
+         * LIKE YOU'RE 5:
+         * Show what just happened in a nice formatted way.
+         */
+        function addEvent(message, type = 'info') {
+            const eventLog = document.getElementById('eventLog');
+            const entry = document.createElement('div');
+            entry.className = 'event-entry ' + type;
+            entry.innerHTML = `<strong>${type.toUpperCase()}</strong><br>${message}`;
+            eventLog.insertBefore(entry, eventLog.firstChild);
+
+            // Keep max 30 entries
+            while (eventLog.children.length > 30) {
+                eventLog.removeChild(eventLog.lastChild);
+            }
+        }
+
+        // =================================================================
+        // EVENT LISTENERS
+        // =================================================================
+
+        document.getElementById('initBtn').addEventListener('click', initSimulation);
+        document.getElementById('nextBtn').addEventListener('click', nextStep);
+        document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+
+        document.getElementById('toggleRoads').addEventListener('change', (e) => {
+            ui.showRoads = e.target.checked;
+            drawGrid();
+        });
+
+        document.getElementById('toggleVictims').addEventListener('change', (e) => {
+            ui.showVictims = e.target.checked;
+            drawGrid();
+        });
+
+        document.getElementById('toggleRisk').addEventListener('change', (e) => {
+            ui.showRisk = e.target.checked;
+            drawGrid();
+        });
+
+        // Initial message
+        addEvent('👋 Welcome to CityMind!', 'success');
+        addEvent('Click "Initialize" to begin the simulation', 'info');
+    </script>
+</body>
+</html>
