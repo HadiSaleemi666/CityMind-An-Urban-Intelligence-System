@@ -1,47 +1,3 @@
-"""
-CHALLENGE 5: CRIME RISK PREDICTION — TWO-STAGE ML PIPELINE
-
-EXPLANATION LIKE YOU'RE 5:
-===============================================================================
-Imagine you're trying to figure out which neighbourhoods in the city are
-dangerous, but nobody gave you a labelled danger map.  You have to figure
-it out yourself in two stages:
-
-STAGE 1 — CLUSTERING (Unsupervised):
-  You have data about each neighbourhood: how crowded it is and how close it
-  is to industrial areas.  You use K-Means to group the 100 cells into 3
-  clusters (Low / Medium / High crime risk) WITHOUT needing pre-labelled data.
-
-  LIKE YOU'RE 5: Sort all neighbourhoods into 3 buckets by how similar they
-  look, without anyone telling you which bucket each one belongs to.
-
-STAGE 2 — CLASSIFICATION (Supervised):
-  Now that you have cluster labels (from Stage 1), you train a Random Forest
-  classifier so that given an incident_rate for any new area, it can predict
-  "Low", "Medium", or "High".
-
-  LIKE YOU'RE 5: Use the bucket assignments to teach a robot the rule:
-  "If the incident rate is above 66, it's High risk.  If below 33, it's Low."
-
-INTEGRATION — GRAPH COST MULTIPLIERS:
-  The predicted risk label is converted into a cost multiplier that gets
-  applied to roads in the shared city graph:
-    Low    → ×1.0  (normal cost, safe streets)
-    Medium → ×1.5  (costs more, higher danger)
-    High   → ×2.5  (very expensive, avoid if possible)
-
-  This feeds directly back into Challenge 2 (road costs) and Challenge 4
-  (A* routing prefers safer, cheaper roads).
-
-KEY CONCEPTS:
-  KMeans        = partition data into k groups by minimising within-cluster
-                  variance (squared Euclidean distance to centroid)
-  RandomForest  = ensemble of decision trees; majority vote decides class
-  Multiplier    = a number we multiply the base road cost by to reflect risk
-  Pipeline      = Stage 1 output (cluster label) becomes Stage 2 training label
-===============================================================================
-"""
-
 import random
 import numpy as np
 import pandas as pd
@@ -78,32 +34,8 @@ RISK_MULTIPLIER_MAP: Dict[str, float] = {
 # ------------------------------------------------------------------
 
 class CrimePredictor:
-    """
-    Two-stage ML pipeline for predicting crime risk and producing
-    road-cost multipliers that plug into the shared city graph.
-
-    LIKE YOU'RE 5:
-    Stage 1: Group neighbourhoods into 3 buckets (no labels needed).
-    Stage 2: Teach a robot to predict the bucket for new areas.
-    Output : A number (multiplier) that makes dangerous roads "costlier"
-             so A* routes around them.
-    """
 
     def __init__(self):
-        """
-        WHY WE INITIALIZE LIKE THIS:
-        - clustering_model  : KMeans with k=3 (Low / Medium / High clusters).
-          n_init=10 means it restarts 10 times and picks the best centroid
-          initialisation — this reduces the chance of a bad cluster split.
-        - classification_model : RandomForest; uses many decision trees so
-          small changes in training data don't flip the prediction wildly.
-        - risk_multiplier_map  : maps string label → float multiplier.
-        - is_trained           : guard so we cannot call predict before train.
-
-        LIKE YOU'RE 5:
-        Prepare two empty machines and a lookup table.  We'll fill the
-        machines with knowledge in train_pipeline().
-        """
         # Stage 1: Unsupervised clustering
         self.clustering_model = KMeans(n_clusters=3, random_state=42, n_init=10)
 
@@ -124,44 +56,6 @@ class CrimePredictor:
     # ------------------------------------------------------------------
 
     def train_pipeline(self) -> None:
-        """
-        WHAT THIS DOES:
-        Trains both the clustering model (Stage 1) and the classification
-        model (Stage 2) on synthetic neighbourhood data.
-
-        WHY SYNTHETIC DATA:
-        We do not have a real crime dataset for this fictional city.
-        Instead we generate plausible data using numpy random distributions
-        and use domain rules to assign labels — the same approach as the
-        original provided code.
-
-        HOW IT WORKS STEP BY STEP:
-
-        STAGE 1 — CLUSTERING:
-          1. Generate 100 synthetic rows with two features:
-             - population_density  (uniform 10–100)
-             - industrial_proximity (uniform 0–50)
-          2. Fit KMeans(k=3) on these two features.
-          3. Each row gets a cluster_label (0, 1, or 2) — purely numerical,
-             not yet named Low / Medium / High.
-
-        STAGE 2 — CLASSIFICATION:
-          1. Generate 200 synthetic rows with a single feature:
-             - incident_rate (uniform 0–100)
-          2. Apply a deterministic rule to create the target label:
-             < 33  → 'Low'
-             33–66 → 'Medium'
-             > 66  → 'High'
-          3. Split 80 / 20 into train / test sets.
-          4. Fit RandomForestClassifier on the training set.
-          5. Evaluate on the test set (classification report).
-
-        LIKE YOU'RE 5:
-        Stage 1: Group 100 neighbourhoods by how crowded and industrial
-                 they are — no one tells us the groups, the algorithm finds them.
-        Stage 2: Use fake crime numbers to teach a robot the rule:
-                 "high numbers = dangerous".  Then test if it learnt correctly.
-        """
         np.random.seed(42)
 
         # ---- STAGE 1: Clustering ----
@@ -181,16 +75,6 @@ class CrimePredictor:
 
         # Rule-based label assignment (matches the original provided code exactly)
         def assign_risk(rate: float) -> str:
-            """
-            WHAT THIS DOES:
-            Convert a continuous incident rate into a categorical risk label.
-
-            LIKE YOU'RE 5:
-            Think of it as school grades:
-              0–32  = Low   (like a C or below — not great but not terrible)
-              33–65 = Medium
-              66+   = High  (like an A — top of the danger scale)
-            """
             if rate < 33:
                 return 'Low'
             elif rate < 66:
@@ -228,24 +112,6 @@ class CrimePredictor:
     def predict_graph_costs(
         self, new_neighbourhoods: pd.DataFrame
     ) -> List[Tuple[str, float]]:
-        """
-        WHAT THIS DOES:
-        Given a DataFrame of new neighbourhood data (must contain the column
-        'incident_rate'), predict the risk label for each row and return
-        the corresponding road-cost multiplier.
-
-        LIKE YOU'RE 5:
-        You hand the robot a list of new areas.  It tells you "this one is High,
-        this one is Low, …" and gives you a number to make the road costs match.
-
-        WHY THIS FEEDS INTO CHALLENGE 4:
-        The A* router in Challenge 4 uses road costs to find the cheapest path.
-        By multiplying costs in dangerous areas, A* will naturally route
-        ambulances around high-crime zones unless there is no alternative.
-
-        RETURNS:
-          list of (risk_label, multiplier) pairs — one per input row.
-        """
         if not self.is_trained:
             raise ValueError(
                 "CrimePredictor must be trained before predicting. "
@@ -260,30 +126,6 @@ class CrimePredictor:
     def apply_risk_to_network(
         self, network: RoadNetwork, grid: CityGrid
     ) -> RoadNetwork:
-        """
-        WHAT THIS DOES:
-        Generate a risk score for every city location based on its type,
-        predict the risk label, then multiply the costs of all connected
-        roads in the RoadNetwork accordingly.
-
-        This is the INTEGRATION step: Challenge 5 output feeds back into
-        the shared city graph so that Challenge 4 (A*) routes avoid
-        high-risk areas when possible.
-
-        LIKE YOU'RE 5:
-        Once we know which areas are dangerous, we make the roads through
-        those areas "cost more" on the map.  The ambulance GPS (A*) will
-        then prefer safer, cheaper roads.
-
-        HOW WE ASSIGN INCIDENT RATES BY LOCATION TYPE:
-          industrial    → high incident rate (70–100)  [factories = risky]
-          power_plant   → medium rate        (40–70)
-          empty cells   → random             (0–100)
-          hospital etc. → low rate           (0–40)   [well-patrolled]
-
-        RETURNS:
-          A new RoadNetwork with updated (multiplied) edge costs.
-        """
         if not self.is_trained:
             raise ValueError("Call train_pipeline() before apply_risk_to_network().")
 
@@ -360,19 +202,6 @@ def solve_crime_prediction(
     grid: CityGrid,
     network: RoadNetwork,
 ) -> Tuple[CrimePredictor, RoadNetwork, Dict]:
-    """
-    MAIN FUNCTION: Solve Challenge 5 — train the crime prediction pipeline
-    and return a risk-adjusted road network for use by Challenge 4.
-
-    LIKE YOU'RE 5:
-    Train the danger-detection robot, then use it to update the city map
-    so the ambulance GPS knows which roads to avoid.
-
-    WHAT IT RETURNS:
-      predictor        : trained CrimePredictor (can be queried later)
-      adjusted_network : RoadNetwork with risk-multiplied edge costs
-      stats            : dictionary of diagnostic information
-    """
     predictor = CrimePredictor()
 
     # Train both ML stages on synthetic data
@@ -402,15 +231,6 @@ def print_crime_prediction_results(
     adjusted_network: RoadNetwork,
     stats: Dict,
 ) -> None:
-    """
-    WHAT THIS DOES:
-    Print a comparison of the original road costs vs the risk-adjusted costs
-    so the user can see the effect of the crime prediction pipeline.
-
-    LIKE YOU'RE 5:
-    Show a before/after table: "This road used to cost 1.0.
-    After we found out it's in a dangerous zone it now costs 2.5."
-    """
     print("\n" + "=" * 70)
     print("CHALLENGE 5: CRIME RISK PREDICTION — ML PIPELINE RESULTS")
     print("=" * 70)

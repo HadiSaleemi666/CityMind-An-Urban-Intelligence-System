@@ -1,42 +1,3 @@
-"""
-CHALLENGE 3: AMBULANCE PLACEMENT USING GENETIC ALGORITHM (GA)
-
-EXPLANATION LIKE YOU'RE 5:
-===============================================================================
-Imagine you have 3 ambulances to park somewhere in the city. You want to park
-them so that NO MATTER where someone gets sick, an ambulance is never too far.
-
-The Genetic Algorithm works like EVOLUTION:
-  1. Start with 20 random parking plans (population)
-  2. Rate each plan: "How much of the city do the ambulances cover?"
-  3. Keep the BEST plans (natural selection)
-  4. Mix good plans together to make new plans (crossover / reproduction)
-  5. Randomly tweak some plans (mutation — like DNA copying errors)
-  6. Repeat 50 times (generations)
-  7. The best plan that survives is your answer
-
-KEY CONCEPTS:
-  Individual     = one parking plan (positions of all 3 ambulances)
-  Population     = 20 different parking plans tried at the same time
-  Fitness        = how many of the 100 cells are within coverage radius
-  Selection      = keep the top 50% of plans (the best ones survive)
-  Crossover      = take the first ambulance from Parent 1, rest from Parent 2
-  Mutation       = randomly move one ambulance to a new cell (small chance)
-  Generation     = one full round of: rate → select → reproduce → mutate
-
-WHY GA FOR THIS PROBLEM:
-  - 3 ambulances across a 10×10 grid = C(100, 3) ≈ 161,700 possible placements
-  - Brute force would be slow but GA finds a very good answer fast
-  - GA explores many regions of the search space simultaneously
-  - Better than Hill Climbing because it maintains a diverse population
-    and avoids getting stuck in local optima
-
-COVERAGE METRIC:
-  A cell (x, y) is "covered" if its Euclidean distance to the nearest ambulance
-  is ≤ coverage_radius (default 3 cells).
-  We maximise the number of covered cells across the 10×10 = 100 cell grid.
-===============================================================================
-"""
 
 import random
 import math
@@ -50,14 +11,7 @@ Individual = List[Tuple[int, int]]
 
 
 class AmbulanceOptimizer:
-    """
-    Uses a Genetic Algorithm to find the best ambulance placement.
-
-    LIKE YOU'RE 5:
-    It's like breeding racehorses. You start with random horses, race them,
-    breed the fastest ones together, and after many generations you end up
-    with very fast horses. Here, "fast" means "covers most of the city."
-    """
+    
 
     def __init__(
         self,
@@ -68,23 +22,7 @@ class AmbulanceOptimizer:
         generations: int = 50,
         mutation_rate: float = 0.1,
     ):
-        """
-        WHY WE INITIALIZE LIKE THIS:
-        - city_grid      : The 10×10 grid (from Challenge 1) so we know which
-                           cells exist and where buildings are.
-        - num_ambulances : How many ambulances to place (default 3).
-        - coverage_radius: A cell is covered if distance ≤ this value (default 3).
-                           Using Euclidean (straight-line) distance, same as the
-                           provided code.
-        - pop_size       : Number of candidate plans in each generation (20).
-        - generations    : How many evolution cycles to run (50).
-        - mutation_rate  : Probability that one ambulance in a child plan gets
-                           randomly relocated (0.1 = 10%).
-
-        LIKE YOU'RE 5:
-        Set up the breeding programme: decide how many horses to train,
-        how many races to run, and how likely random accidents are.
-        """
+    
         self.city = city_grid
         self.num_ambulances = num_ambulances
         self.coverage_radius = coverage_radius
@@ -100,26 +38,6 @@ class AmbulanceOptimizer:
     # ------------------------------------------------------------------
 
     def _calculate_coverage(self, individual: Individual) -> int:
-        """
-        WHAT THIS DOES:
-        Count how many of the 100 grid cells are within coverage_radius of
-        at least one ambulance.  This is the FITNESS function — higher is better.
-
-        LIKE YOU'RE 5:
-        Draw a circle of radius 3 around each ambulance.  Count how many
-        squares fall inside any of those circles.  More squares = better plan.
-
-        WHY EUCLIDEAN DISTANCE:
-        The original code uses sqrt((dx)² + (dy)²).  This measures straight-line
-        distance, which models how an ambulance could realistically reach any cell
-        on an open grid (even diagonally).  The road network is used for A* routing
-        in Challenge 4; here we just want to know spatial coverage.
-
-        WHY NOT HOP DISTANCE:
-        Hop distance only counts cardinal steps.  Euclidean is a fairer metric for
-        "can this ambulance reach the area quickly?" because it doesn't unfairly
-        penalise diagonally placed ambulances.
-        """
         covered_cells: set = set()
 
         for (ax, ay) in individual:
@@ -137,17 +55,6 @@ class AmbulanceOptimizer:
     # ------------------------------------------------------------------
 
     def _create_individual(self) -> Individual:
-        """
-        WHAT THIS DOES:
-        Create one random placement plan: pick num_ambulances random (x, y) cells.
-
-        LIKE YOU'RE 5:
-        Blindfolded, randomly point at the map 3 times.  That's your starting plan.
-
-        NOTE: Duplicates are allowed in this simple version (two ambulances could
-        land on the same cell).  With pop_size=20 and a 100-cell grid this is
-        unlikely and doesn't break correctness.
-        """
         return [
             (
                 random.randint(0, self.city.size - 1),
@@ -161,41 +68,10 @@ class AmbulanceOptimizer:
     # ------------------------------------------------------------------
 
     def _crossover(self, parent1: Individual, parent2: Individual) -> Individual:
-        """
-        WHAT THIS DOES:
-        Combine two parent plans into one child plan.
-
-        HOW IT WORKS:
-          - Pick a random split point (1 … num_ambulances-1)
-          - Take ambulances [0 … split) from parent1
-          - Take ambulances [split … end] from parent2
-
-        LIKE YOU'RE 5:
-        You and a friend both have good parking ideas.  You take your first idea
-        and your friend's remaining ideas to make a mixed plan.
-
-        WHY THIS HELPS:
-        Good sub-solutions from different parents can combine into an even better
-        child solution.  This is why GAs outperform random search.
-        """
         split = random.randint(1, self.num_ambulances - 1)
         return parent1[:split] + parent2[split:]
 
     def _mutate(self, individual: Individual) -> Individual:
-        """
-        WHAT THIS DOES:
-        With probability mutation_rate, randomly move ONE ambulance to a new cell.
-
-        LIKE YOU'RE 5:
-        Occasionally, one ambulance gets relocated completely at random.
-        Most of the time nothing changes — but sometimes the random move
-        discovers a better spot we'd never have tried otherwise.
-
-        WHY MUTATION MATTERS:
-        Without mutation the GA can get stuck — every generation just mixes the
-        same good positions.  Mutation injects new information and lets the search
-        escape local optima.
-        """
         # Work on a copy so we don't accidentally modify the parent list
         individual = list(individual)
 
@@ -213,31 +89,6 @@ class AmbulanceOptimizer:
     # ------------------------------------------------------------------
 
     def optimize(self) -> Tuple[Individual, int]:
-        """
-        WHAT THIS DOES:
-        Run the full Genetic Algorithm evolution cycle and return the best
-        ambulance placement found along with its coverage count.
-
-        HOW IT WORKS STEP BY STEP:
-          1. Create pop_size random individuals (initial population)
-          2. For each generation:
-             a. Sort population by fitness (coverage), best first
-             b. Keep the top 50% (elitism / selection)
-             c. Fill the other 50% with children made by crossover + mutation
-          3. After all generations, pick the single best individual
-
-        LIKE YOU'RE 5:
-        Run 50 rounds of a talent show.
-          - Everyone performs (coverage is measured).
-          - Bottom half goes home.
-          - Top half pairs up and creates new contestants (crossover).
-          - Sometimes a new contestant has a random quirk (mutation).
-          - After 50 rounds, the winner is your answer.
-
-        RETURNS:
-          best_solution : list of (x, y) tuples — where to park the ambulances
-          max_coverage  : number of cells covered by that solution (0–100)
-        """
         # ---- Step 1: Initialise population ----
         population: List[Individual] = [
             self._create_individual() for _ in range(self.pop_size)
@@ -282,19 +133,6 @@ class AmbulanceOptimizer:
 def solve_ambulance_placement(
     grid: CityGrid,
 ) -> Tuple[Individual, int, float, Dict]:
-    """
-    MAIN FUNCTION: Solve Challenge 3 using the Genetic Algorithm.
-
-    LIKE YOU'RE 5:
-    Given the finished city (from Challenge 1), find where to park 3 ambulances
-    so they can reach as much of the city as possible.
-
-    WHAT IT RETURNS:
-      best_placement : list of 3 (x, y) coordinates
-      coverage_count : number of the 100 cells covered
-      coverage_pct   : coverage_count expressed as a percentage
-      stats          : dictionary of diagnostic information
-    """
     optimizer = AmbulanceOptimizer(city_grid=grid)
     best_placement, coverage_count = optimizer.optimize()
 
@@ -326,14 +164,6 @@ def print_ambulance_placement(
     coverage_count: int,
     coverage_pct: float,
 ) -> None:
-    """
-    WHAT THIS DOES:
-    Print the grid with ambulance positions overlaid so humans can see the result.
-
-    LIKE YOU'RE 5:
-    Draw the city map and mark where the ambulances are parked with a big 🚑.
-    If a cell is covered by an ambulance, shade it with ·.
-    """
     symbols = {
         'hospital':        '🏥',
         'school':          '🏫',
